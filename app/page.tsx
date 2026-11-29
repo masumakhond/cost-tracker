@@ -723,8 +723,8 @@ export default function CostTrackerDashboard() {
           </div>
         )}
 
-        {/* 2x2 Metric Cards Grid for Mobile & Desktop */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        {/* Metric Cards Grid for Mobile & Desktop */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
           {/* Card 1: Total Spent */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
             <div className="flex items-center justify-between">
@@ -743,7 +743,23 @@ export default function CostTrackerDashboard() {
             </p>
           </div>
 
-          {/* Card 2: Masum's Share */}
+          {/* Card 2: Shared Household */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
+                Shared
+              </span>
+              <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-indigo-800">
+                {spenderSummary.total > 0 ? Math.round((spenderSummary.shared / spenderSummary.total) * 100) : 0}%
+              </span>
+            </div>
+            <p className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-black text-slate-900 leading-tight">
+              {formatAmount(spenderSummary.shared)}
+            </p>
+            <p className="mt-0.5 text-[10px] sm:text-xs text-slate-400">Joint family</p>
+          </div>
+
+          {/* Card 3: Masum's Share */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -759,7 +775,7 @@ export default function CostTrackerDashboard() {
             <p className="mt-0.5 text-[10px] sm:text-xs text-slate-400">Masum paid</p>
           </div>
 
-          {/* Card 3: Toyeeba's Share */}
+          {/* Card 4: Toyeeba's Share */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -775,20 +791,20 @@ export default function CostTrackerDashboard() {
             <p className="mt-0.5 text-[10px] sm:text-xs text-slate-400">Toyeeba paid</p>
           </div>
 
-          {/* Card 4: Shared Household */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
+          {/* Card 5: Nida's Share */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs col-span-2 sm:col-span-1">
             <div className="flex items-center justify-between">
               <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
-                Shared
+                Nida
               </span>
-              <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-indigo-800">
-                {spenderSummary.total > 0 ? Math.round((spenderSummary.shared / spenderSummary.total) * 100) : 0}%
+              <span className="rounded-full bg-purple-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-purple-800">
+                {spenderSummary.total > 0 ? Math.round((spenderSummary.nida / spenderSummary.total) * 100) : 0}%
               </span>
             </div>
             <p className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-black text-slate-900 leading-tight">
-              {formatAmount(spenderSummary.shared)}
+              {formatAmount(spenderSummary.nida)}
             </p>
-            <p className="mt-0.5 text-[10px] sm:text-xs text-slate-400">Joint family</p>
+            <p className="mt-0.5 text-[10px] sm:text-xs text-purple-600 font-medium">Child&apos;s expenses</p>
           </div>
         </div>
 
@@ -990,7 +1006,7 @@ export default function CostTrackerDashboard() {
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">
                   Spender:
                 </span>
-                {(['all', 'Shared', 'Masum', 'Toyeeba'] as const).map((s) => (
+                {(['all', 'Shared', 'Masum', 'Toyeeba', 'Nida'] as const).map((s) => (
                   <button
                     key={s}
                     type="button"
@@ -1129,6 +1145,8 @@ export default function CostTrackerDashboard() {
                                     ? 'bg-teal-50 text-teal-700'
                                     : entry.spentBy === 'Toyeeba'
                                     ? 'bg-pink-50 text-pink-700'
+                                    : entry.spentBy === 'Nida'
+                                    ? 'bg-purple-50 text-purple-700'
                                     : 'bg-indigo-50 text-indigo-700'
                                 }`}
                               >

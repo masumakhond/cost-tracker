@@ -171,6 +171,8 @@ export function MobileExpenseCard({
                       ? 'bg-teal-50 text-teal-700'
                       : entry.spentBy === 'Toyeeba'
                       ? 'bg-pink-50 text-pink-700'
+                      : entry.spentBy === 'Nida'
+                      ? 'bg-purple-50 text-purple-700'
                       : 'bg-indigo-50 text-indigo-700'
                   }`}
                 >

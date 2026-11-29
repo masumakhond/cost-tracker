@@ -36,19 +36,22 @@ export function buildSpenderSummary(entries: ExpenseEntry[]): SpenderSummary {
   let masum = 0;
   let toyeeba = 0;
   let shared = 0;
+  let nida = 0;
 
   entries.forEach((e) => {
     const amt = Number(e.amount) || 0;
     if (e.spentBy === 'Masum') masum += amt;
     else if (e.spentBy === 'Toyeeba') toyeeba += amt;
     else if (e.spentBy === 'Shared') shared += amt;
+    else if (e.spentBy === 'Nida') nida += amt;
   });
 
   return {
     masum,
     toyeeba,
     shared,
-    total: masum + toyeeba + shared,
+    nida,
+    total: masum + toyeeba + shared + nida,
   };
 }
 
