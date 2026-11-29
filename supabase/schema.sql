@@ -11,7 +11,7 @@ create table if not exists public.expense_entries (
   title text not null,
   amount numeric(12, 2) not null default 0,
   category text not null default 'other',
-  spent_by text not null default 'Masum',
+  spent_by text not null default 'Shared',
   payment_method text not null default 'Cash',
   note text default '',
   is_recurring boolean default false,

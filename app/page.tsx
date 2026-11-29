@@ -990,7 +990,7 @@ export default function CostTrackerDashboard() {
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">
                   Spender:
                 </span>
-                {(['all', 'Masum', 'Toyeeba', 'Shared'] as const).map((s) => (
+                {(['all', 'Shared', 'Masum', 'Toyeeba'] as const).map((s) => (
                   <button
                     key={s}
                     type="button"

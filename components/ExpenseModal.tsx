@@ -43,7 +43,7 @@ export function ExpenseModal({
   const [amount, setAmount] = useState<string>('');
   const [date, setDate] = useState(`${currentMonthId}-01`);
   const [category, setCategory] = useState(categories[0]?.id || 'groceries');
-  const [spentBy, setSpentBy] = useState<SpenderType>('Masum');
+  const [spentBy, setSpentBy] = useState<SpenderType>('Shared');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('Cash');
   const [note, setNote] = useState('');
 
@@ -73,7 +73,7 @@ export function ExpenseModal({
       setAmount('');
       setDate(today.startsWith(currentMonthId) ? today : `${currentMonthId}-01`);
       setCategory(categories[0]?.id || 'groceries');
-      setSpentBy('Masum');
+      setSpentBy('Shared');
       setPaymentMethod('Cash');
       setNote('');
     }
@@ -323,7 +323,7 @@ export function ExpenseModal({
                 Spent By *
               </label>
               <div className="grid grid-cols-3 gap-2">
-                {(['Masum', 'Toyeeba', 'Shared'] as SpenderType[]).map((person) => (
+                {(['Shared', 'Masum', 'Toyeeba'] as SpenderType[]).map((person) => (
                   <button
                     key={person}
                     type="button"
