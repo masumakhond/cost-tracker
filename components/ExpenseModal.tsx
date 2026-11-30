@@ -42,7 +42,7 @@ export function ExpenseModal({
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState<string>('');
   const [date, setDate] = useState(`${currentMonthId}-01`);
-  const [category, setCategory] = useState(categories[0]?.id || 'groceries');
+  const [category, setCategory] = useState(initialData?.category || '');
   const [spentBy, setSpentBy] = useState<SpenderType>('Shared');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('Cash');
   const [note, setNote] = useState('');
@@ -63,7 +63,7 @@ export function ExpenseModal({
       setTitle(initialData.title);
       setAmount(String(initialData.amount));
       setDate(initialData.date);
-      setCategory(initialData.category);
+      setCategory(initialData.category || '');
       setSpentBy(initialData.spentBy);
       setPaymentMethod(initialData.paymentMethod);
       setNote(initialData.note || '');
@@ -72,7 +72,7 @@ export function ExpenseModal({
       setTitle('');
       setAmount('');
       setDate(today.startsWith(currentMonthId) ? today : `${currentMonthId}-01`);
-      setCategory(categories[0]?.id || 'groceries');
+      setCategory('');
       setSpentBy('Shared');
       setPaymentMethod('Cash');
       setNote('');
@@ -88,6 +88,10 @@ export function ExpenseModal({
     e.preventDefault();
     const parsedAmount = parseFloat(amount);
     if (!title.trim() || isNaN(parsedAmount) || parsedAmount <= 0) return;
+    if (!category.trim() || category === '__custom__') {
+      alert('Please select a category for this expense.');
+      return;
+    }
 
     onSave({
       monthId: date.slice(0, 7),
@@ -214,6 +218,7 @@ export function ExpenseModal({
               </div>
 
               <select
+                required
                 value={isCreatingCustom ? '__custom__' : category}
                 onChange={(e) => {
                   if (e.target.value === '__custom__') {
@@ -223,10 +228,15 @@ export function ExpenseModal({
                     setIsCreatingCustom(false);
                   }
                 }}
-                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-base sm:text-sm font-medium text-slate-800 outline-none focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-100 transition"
+                className={`w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-base sm:text-sm font-medium outline-none focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-100 transition ${
+                  !category && !isCreatingCustom ? 'text-slate-400 font-normal' : 'text-slate-800'
+                }`}
               >
+                <option value="" disabled className="text-slate-400">
+                  -- Select Category * --
+                </option>
                 {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
+                  <option key={cat.id} value={cat.id} className="text-slate-800 font-medium">
                     {cat.label}
                   </option>
                 ))}
