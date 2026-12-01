@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Check, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { LoanEntry, LoanPayment } from '@/lib/types';
-import { formatAmount } from '@/lib/utils';
+import { formatAmount, getLoanRemaining } from '@/lib/utils';
 
 interface RecordPaymentModalProps {
   isOpen: boolean;
@@ -23,11 +23,20 @@ export function RecordPaymentModal({
   const [note, setNote] = useState('');
   const [markSettled, setMarkSettled] = useState(false);
 
+  // Reset form fields cleanly whenever the modal opens for a loan
+  useEffect(() => {
+    if (!isOpen || !loan) return;
+    setPaymentAmount('');
+    setDate(new Date().toISOString().slice(0, 10));
+    setNote('');
+    setMarkSettled(false);
+  }, [isOpen, loan?.id]);
+
   if (!isOpen || !loan) return null;
 
   const principal = Number(loan.amount) || 0;
   const currentPaid = Number(loan.paidAmount) || 0;
-  const remaining = Math.max(0, principal - currentPaid);
+  const remaining = getLoanRemaining(loan);
 
   const isLent = loan.type === 'lent'; // Money I gave, now receiving back
   const titleText = isLent ? 'Record Received Amount' : 'Record Repayment Made';
@@ -35,8 +44,9 @@ export function RecordPaymentModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const parsedAmount = parseFloat(paymentAmount);
-    if (isNaN(parsedAmount) || parsedAmount <= 0) return;
+    const rawVal = parseFloat(paymentAmount);
+    const parsedAmount = !isNaN(rawVal) && rawVal > 0 ? rawVal : markSettled ? remaining : 0;
+    if (parsedAmount <= 0 && !markSettled) return;
 
     const willBeSettled = markSettled || currentPaid + parsedAmount >= principal;
 
@@ -45,7 +55,7 @@ export function RecordPaymentModal({
       {
         date,
         amount: parsedAmount,
-        note: note.trim() || undefined,
+        note: note.trim() || (markSettled && parsedAmount === remaining ? 'Marked as settled' : undefined),
       },
       willBeSettled
     );
@@ -105,7 +115,7 @@ export function RecordPaymentModal({
                 type="number"
                 inputMode="decimal"
                 step="any"
-                required
+                required={!markSettled}
                 autoFocus
                 value={paymentAmount}
                 onChange={(e) => {
@@ -168,7 +178,13 @@ export function RecordPaymentModal({
             <input
               type="checkbox"
               checked={markSettled}
-              onChange={(e) => setMarkSettled(e.target.checked)}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                setMarkSettled(checked);
+                if (checked && !paymentAmount.trim() && remaining > 0) {
+                  setPaymentAmount(String(remaining));
+                }
+              }}
               className="h-4 w-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300"
             />
             <span>{isLent ? 'Mark loan as fully received / settled' : 'Mark loan as fully paid / settled'}</span>

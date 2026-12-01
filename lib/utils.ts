@@ -85,6 +85,25 @@ export function buildCategorySummary(
     .sort((a, b) => b.amount - a.amount);
 }
 
+/**
+ * Returns true if the loan is settled either explicitly by status or because paidAmount covers principal.
+ */
+export function isLoanSettled(loan: LoanEntry): boolean {
+  const principal = Number(loan.amount) || 0;
+  const paid = Number(loan.paidAmount) || 0;
+  return loan.status === 'settled' || principal - paid <= 0;
+}
+
+/**
+ * Returns remaining balance for a loan (0 if settled).
+ */
+export function getLoanRemaining(loan: LoanEntry): number {
+  if (loan.status === 'settled') return 0;
+  const principal = Number(loan.amount) || 0;
+  const paid = Number(loan.paidAmount) || 0;
+  return Math.max(0, principal - paid);
+}
+
 export function buildLoanSummary(loans: LoanEntry[]): LoanSummary {
   let totalLent = 0;
   let totalLentRemaining = 0;
@@ -95,8 +114,7 @@ export function buildLoanSummary(loans: LoanEntry[]): LoanSummary {
 
   loans.forEach((loan) => {
     const principal = Number(loan.amount) || 0;
-    const paid = Number(loan.paidAmount) || 0;
-    const remaining = Math.max(0, principal - paid);
+    const remaining = getLoanRemaining(loan);
 
     if (loan.type === 'lent') {
       totalLent += principal;
@@ -106,7 +124,7 @@ export function buildLoanSummary(loans: LoanEntry[]): LoanSummary {
       totalBorrowedRemaining += remaining;
     }
 
-    if (loan.status === 'settled' || remaining === 0) {
+    if (isLoanSettled(loan)) {
       settledCount += 1;
     } else {
       activeCount += 1;

@@ -12,12 +12,13 @@ import {
   Calendar,
 } from 'lucide-react';
 import { LoanEntry } from '@/lib/types';
-import { formatAmount } from '@/lib/utils';
+import { formatAmount, getLoanRemaining, isLoanSettled } from '@/lib/utils';
 
 interface LoanCardProps {
   loan: LoanEntry;
   onOpenDetails: (loan: LoanEntry) => void;
   onOpenPayment: (loan: LoanEntry) => void;
+  onMarkSettled?: (loan: LoanEntry) => void;
   onEdit: (loan: LoanEntry) => void;
   onDelete: (id: string) => void;
 }
@@ -26,15 +27,16 @@ export function LoanCard({
   loan,
   onOpenDetails,
   onOpenPayment,
+  onMarkSettled,
   onEdit,
   onDelete,
 }: LoanCardProps) {
   const isLent = loan.type === 'lent';
   const principal = Number(loan.amount) || 0;
   const paid = Number(loan.paidAmount) || 0;
-  const remaining = Math.max(0, principal - paid);
+  const remaining = getLoanRemaining(loan);
   const percent = principal > 0 ? Math.min(100, Math.round((paid / principal) * 100)) : 0;
-  const isSettled = loan.status === 'settled' || remaining === 0;
+  const isSettled = isLoanSettled(loan);
 
   return (
     <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs transition hover:border-slate-300">
@@ -104,7 +106,7 @@ export function LoanCard({
           <span
             className={`text-sm sm:text-base font-black tracking-tight ${
               isSettled
-                ? 'text-slate-400 line-through'
+                ? 'text-emerald-700'
                 : isLent
                 ? 'text-emerald-700'
                 : 'text-rose-700'
@@ -131,23 +133,36 @@ export function LoanCard({
       )}
 
       {/* Bottom Footer Actions */}
-      <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5">
-        {/* Left: Quick Action button: Receive for Lent, Repay for Borrowed */}
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+        {/* Left: Quick Action buttons */}
         {!isSettled ? (
-          <button
-            type="button"
-            onClick={() => onOpenPayment(loan)}
-            className={`flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-bold transition active:scale-95 ${
-              isLent
-                ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                : 'bg-rose-50 text-rose-800 hover:bg-rose-100'
-            }`}
-          >
-            <Plus size={13} className={isLent ? 'text-emerald-700' : 'text-rose-700'} />
-            <span>{isLent ? '+ Receive' : '+ Repay'}</span>
-          </button>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => onOpenPayment(loan)}
+              className={`flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-bold transition active:scale-95 ${
+                isLent
+                  ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                  : 'bg-rose-50 text-rose-800 hover:bg-rose-100'
+              }`}
+            >
+              <Plus size={13} className={isLent ? 'text-emerald-700' : 'text-rose-700'} />
+              <span>{isLent ? 'Receive' : 'Repay'}</span>
+            </button>
+            {onMarkSettled && (
+              <button
+                type="button"
+                onClick={() => onMarkSettled(loan)}
+                className="flex items-center gap-1 rounded-xl bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-800 hover:bg-teal-100 transition active:scale-95"
+                title={isLent ? 'Mark as fully received & remove from active list' : 'Mark as fully paid & remove from active list'}
+              >
+                <CheckCircle2 size={13} className="text-teal-700" />
+                <span>{isLent ? 'Settled' : 'Mark Paid'}</span>
+              </button>
+            )}
+          </div>
         ) : (
-          <span className="text-[11px] font-medium text-slate-400 italic">
+          <span className="text-[11px] font-medium text-emerald-700">
             {isLent ? 'Fully collected' : 'Fully repaid'}
           </span>
         )}

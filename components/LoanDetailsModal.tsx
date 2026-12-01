@@ -16,13 +16,14 @@ import {
   Clock,
 } from 'lucide-react';
 import { LoanEntry } from '@/lib/types';
-import { formatAmount } from '@/lib/utils';
+import { formatAmount, getLoanRemaining, isLoanSettled } from '@/lib/utils';
 
 interface LoanDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
   loan: LoanEntry | null;
   onOpenPaymentModal: (loan: LoanEntry) => void;
+  onMarkSettled?: (loan: LoanEntry) => void;
   onEdit: (loan: LoanEntry) => void;
   onDelete: (id: string) => void;
 }
@@ -32,6 +33,7 @@ export function LoanDetailsModal({
   onClose,
   loan,
   onOpenPaymentModal,
+  onMarkSettled,
   onEdit,
   onDelete,
 }: LoanDetailsModalProps) {
@@ -40,9 +42,9 @@ export function LoanDetailsModal({
   const isLent = loan.type === 'lent';
   const principal = Number(loan.amount) || 0;
   const paid = Number(loan.paidAmount) || 0;
-  const remaining = Math.max(0, principal - paid);
+  const remaining = getLoanRemaining(loan);
   const percent = principal > 0 ? Math.min(100, Math.round((paid / principal) * 100)) : 0;
-  const isSettled = loan.status === 'settled' || remaining === 0;
+  const isSettled = isLoanSettled(loan);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4 backdrop-blur-xs transition-all animate-in fade-in duration-200">
@@ -78,8 +80,8 @@ export function LoanDetailsModal({
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 {isLent ? 'Remaining to Receive' : 'Remaining to Pay'}
               </span>
-              <p className={`text-2xl font-black ${isSettled ? 'text-slate-400 line-through' : isLent ? 'text-emerald-700' : 'text-rose-700'}`}>
-                {formatAmount(remaining)}
+              <p className={`text-2xl font-black ${isSettled ? 'text-emerald-700' : isLent ? 'text-emerald-700' : 'text-rose-700'}`}>
+                {formatAmount(isSettled ? principal : remaining)}
               </p>
             </div>
             <div className="text-right">
@@ -240,21 +242,36 @@ export function LoanDetailsModal({
           </div>
 
           {!isSettled ? (
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenPaymentModal(loan);
-              }}
-              className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-md transition active:scale-95 ${
-                isLent
-                  ? 'bg-emerald-600 shadow-emerald-600/25 hover:bg-emerald-700'
-                  : 'bg-rose-600 shadow-rose-600/25 hover:bg-rose-700'
-              }`}
-            >
-              <Plus size={14} />
-              <span>{isLent ? '+ Record Received' : '+ Record Repayment'}</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              {onMarkSettled && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onMarkSettled(loan);
+                  }}
+                  className="flex items-center gap-1 rounded-xl bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100 transition active:scale-95"
+                >
+                  <CheckCircle2 size={14} className="text-teal-700" />
+                  <span>{isLent ? 'Settled' : 'Mark Paid'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenPaymentModal(loan);
+                }}
+                className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-md transition active:scale-95 ${
+                  isLent
+                    ? 'bg-emerald-600 shadow-emerald-600/25 hover:bg-emerald-700'
+                    : 'bg-rose-600 shadow-rose-600/25 hover:bg-rose-700'
+                }`}
+              >
+                <Plus size={14} />
+                <span>{isLent ? 'Record Received' : 'Record Repayment'}</span>
+              </button>
+            </div>
           ) : (
             <button
               type="button"

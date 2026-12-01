@@ -1,7 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ExpenseEntry, ExpenseCategory, SpenderSummary, LoanEntry } from './types';
-import { monthLabel, buildSpenderSummary, buildCategorySummary } from './utils';
+import { monthLabel, buildSpenderSummary, buildCategorySummary, getLoanRemaining } from './utils';
 import { DEFAULT_CATEGORIES } from './constants';
 
 // Format currency safely for jsPDF without Unicode glyph corruption
@@ -270,12 +270,10 @@ export function downloadLoanStatementPdf(loans: LoanEntry[]) {
   const borrowedLoans = loans.filter((l) => l.type === 'borrowed');
 
   const totalLent = lentLoans.reduce((s, l) => s + l.amount, 0);
-  const totalLentPaid = lentLoans.reduce((s, l) => s + (l.paidAmount || 0), 0);
-  const totalLentRemaining = Math.max(0, totalLent - totalLentPaid);
+  const totalLentRemaining = lentLoans.reduce((s, l) => s + getLoanRemaining(l), 0);
 
   const totalBorrowed = borrowedLoans.reduce((s, l) => s + l.amount, 0);
-  const totalBorrowedPaid = borrowedLoans.reduce((s, l) => s + (l.paidAmount || 0), 0);
-  const totalBorrowedRemaining = Math.max(0, totalBorrowed - totalBorrowedPaid);
+  const totalBorrowedRemaining = borrowedLoans.reduce((s, l) => s + getLoanRemaining(l), 0);
 
   // Summary box
   doc.setFillColor(248, 250, 252);
@@ -307,7 +305,7 @@ export function downloadLoanStatementPdf(loans: LoanEntry[]) {
     cleanTextForPdf(l.personName),
     formatPdfMoney(l.amount),
     formatPdfMoney(l.paidAmount || 0),
-    formatPdfMoney(Math.max(0, l.amount - (l.paidAmount || 0))),
+    formatPdfMoney(getLoanRemaining(l)),
     l.status.toUpperCase(),
     cleanTextForPdf(l.note || '-'),
   ]);
@@ -335,7 +333,7 @@ export function downloadLoanStatementPdf(loans: LoanEntry[]) {
     cleanTextForPdf(l.personName),
     formatPdfMoney(l.amount),
     formatPdfMoney(l.paidAmount || 0),
-    formatPdfMoney(Math.max(0, l.amount - (l.paidAmount || 0))),
+    formatPdfMoney(getLoanRemaining(l)),
     l.status.toUpperCase(),
     cleanTextForPdf(l.note || '-'),
   ]);

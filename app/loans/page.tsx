@@ -1,34 +1,26 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   HandCoins,
   Plus,
   Download,
   Search,
-  Filter,
-  Trash2,
-  Edit2,
-  Eye,
   LogOut,
-  ChevronLeft,
   ArrowUpRight,
   ArrowDownLeft,
   CheckCircle2,
-  Clock,
-  Wallet,
   Receipt,
-  PieChart,
-  SlidersHorizontal,
   ArrowLeftRight,
   AlertCircle,
   Copy,
   Check,
+  RefreshCw,
 } from 'lucide-react';
-import { createClient } from '@supabase/supabase-js';
 import { LoanEntry, LoanPayment, LoanType, LoanStatus } from '@/lib/types';
-import { formatAmount, buildLoanSummary } from '@/lib/utils';
+import { formatAmount, buildLoanSummary, getLoanRemaining, isLoanSettled } from '@/lib/utils';
+import { getSupabaseClient, isCloudEnabled } from '@/lib/supabase';
 import { downloadLoanStatementPdf } from '@/lib/pdf';
 import { LoanCard } from '@/components/LoanCard';
 import { LoanModal } from '@/components/LoanModal';
@@ -36,25 +28,26 @@ import { RecordPaymentModal } from '@/components/RecordPaymentModal';
 import { LoanDetailsModal } from '@/components/LoanDetailsModal';
 
 const STORAGE_LOANS = 'cost-loans-v1';
+const STORAGE_LOANS_MIGRATED = 'cost-loans-migrated-v2';
 
-// Supabase configuration
-const supabaseUrl =
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  'https://qwiecsnziofuigkrxjku.supabase.co';
+const supabase = getSupabaseClient();
 
-const supabaseKey =
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  'sb_publishable_UR3C04Tfub9_awDWH5vJWw_V4cdS9Cv';
-
-const isCloudEnabled = Boolean(
-  supabaseUrl &&
-  supabaseKey &&
-  supabaseUrl.startsWith('https://') &&
-  !supabaseUrl.includes('placeholder')
-);
-
-const supabase = isCloudEnabled ? createClient(supabaseUrl!, supabaseKey!) : null;
+function formatCloudLoanRow(item: any): LoanEntry {
+  return {
+    id: String(item.id),
+    type: item.type as LoanType,
+    personName: String(item.person_name),
+    amount: Number(item.amount) || 0,
+    paidAmount: Number(item.paid_amount) || 0,
+    date: String(item.date).slice(0, 10),
+    dueDate: item.due_date ? String(item.due_date).slice(0, 10) : undefined,
+    paymentMethod: item.payment_method ? String(item.payment_method) : undefined,
+    note: item.note ? String(item.note) : undefined,
+    status: (item.status as LoanStatus) || 'active',
+    payments: Array.isArray(item.payments) ? item.payments : [],
+    createdAt: item.created_at || new Date().toISOString(),
+  };
+}
 
 // Initial sample loans if empty
 const SAMPLE_LOANS: LoanEntry[] = [
@@ -95,6 +88,9 @@ export default function LoansPage() {
   const [userName, setUserName] = useState('Admin');
   const [isLoaded, setIsLoaded] = useState(false);
   const [usingLocalFallback, setUsingLocalFallback] = useState(!isCloudEnabled);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const isFetchingRef = useRef(false);
 
   // Filters
   const [typeFilter, setTypeFilter] = useState<'all' | 'lent' | 'borrowed' | 'settled'>('all');
@@ -111,6 +107,14 @@ export default function LoansPage() {
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
 
+  // Persist local cache cleanly
+  const persistLoans = useCallback((next: LoanEntry[]) => {
+    setLoans(next);
+    try {
+      localStorage.setItem(STORAGE_LOANS, JSON.stringify(next));
+    } catch {}
+  }, []);
+
   // Load user profile
   useEffect(() => {
     fetch('/api/auth/me')
@@ -121,43 +125,39 @@ export default function LoansPage() {
       .catch(() => undefined);
   }, []);
 
-  // Fetch Cloud Data
-  const fetchCloudLoans = async () => {
-    if (!isCloudEnabled || !supabase) return;
+  // Fetch Cloud Data (Supabase is the single source of truth across phone & laptop)
+  const fetchCloudLoans = useCallback(async (showSpinner = false) => {
+    if (!isCloudEnabled || !supabase) return false;
+    if (isFetchingRef.current) return true;
+    isFetchingRef.current = true;
+    if (showSpinner) setIsSyncing(true);
+
     try {
       const { data, error } = await supabase
         .from('loan_entries')
         .select('*')
-        .order('date', { ascending: false });
+        .order('date', { ascending: false })
+        .order('created_at', { ascending: false });
 
-      if (!error && data) {
-        let formatted: LoanEntry[] = data.map((item: any) => ({
-          id: String(item.id),
-          type: item.type as LoanType,
-          personName: String(item.person_name),
-          amount: Number(item.amount) || 0,
-          paidAmount: Number(item.paid_amount) || 0,
-          date: String(item.date).slice(0, 10),
-          dueDate: item.due_date ? String(item.due_date).slice(0, 10) : undefined,
-          paymentMethod: item.payment_method ? String(item.payment_method) : undefined,
-          note: item.note ? String(item.note) : undefined,
-          status: item.status || 'active',
-          payments: Array.isArray(item.payments) ? item.payments : [],
-          createdAt: item.created_at || new Date().toISOString(),
-        }));
+      if (error || !data) {
+        setUsingLocalFallback(true);
+        setSyncError(error?.message || 'Unable to sync loans with cloud.');
+        return false;
+      }
 
-        // Auto-migration: check if there are local-only loans that haven't been pushed to Supabase yet
-        const saved = localStorage.getItem(STORAGE_LOANS);
-        if (saved) {
-          try {
-            const localList: LoanEntry[] = JSON.parse(saved);
-            const nonSample = localList.filter((l) => !l.id.startsWith('loan-sample-'));
-            const cloudIds = new Set(formatted.map((f) => f.id));
-            const unsynced = nonSample.filter((l) => !cloudIds.has(l.id));
+      let formatted: LoanEntry[] = data.map(formatCloudLoanRow);
 
-            if (unsynced.length > 0) {
-              for (const l of unsynced) {
-                await supabase.from('loan_entries').upsert({
+      // Only perform legacy one-time migration when cloud table is still empty
+      const alreadyMigrated = localStorage.getItem(STORAGE_LOANS_MIGRATED);
+      if (!alreadyMigrated) {
+        if (formatted.length === 0) {
+          const saved = localStorage.getItem(STORAGE_LOANS);
+          if (saved) {
+            try {
+              const localList: LoanEntry[] = JSON.parse(saved);
+              const nonSample = localList.filter((l) => !l.id.startsWith('loan-sample-'));
+              if (nonSample.length > 0) {
+                const payload = nonSample.map((l) => ({
                   id: l.id,
                   type: l.type,
                   person_name: l.personName,
@@ -169,53 +169,60 @@ export default function LoansPage() {
                   note: l.note || '',
                   status: l.status || 'active',
                   payments: l.payments || [],
-                });
+                }));
+                const { error: migrateErr } = await supabase.from('loan_entries').upsert(payload);
+                if (!migrateErr) {
+                  formatted = nonSample;
+                }
               }
-              formatted = [...unsynced, ...formatted];
-            }
-          } catch {}
+            } catch {}
+          }
         }
-
-        setLoans(formatted);
-        localStorage.setItem(STORAGE_LOANS, JSON.stringify(formatted));
-        setUsingLocalFallback(false);
-      } else {
-        setUsingLocalFallback(true);
+        localStorage.setItem(STORAGE_LOANS_MIGRATED, '1');
       }
-    } catch (e) {
+
+      persistLoans(formatted);
+      setUsingLocalFallback(false);
+      setSyncError(null);
+      return true;
+    } catch (e: any) {
       console.error('Cloud loans fetch failed:', e);
       setUsingLocalFallback(true);
+      setSyncError(e?.message || 'Cloud sync failed.');
+      return false;
+    } finally {
+      isFetchingRef.current = false;
+      if (showSpinner) setIsSyncing(false);
     }
-  };
+  }, [persistLoans]);
 
   // Initialize Data
   useEffect(() => {
     const initData = async () => {
-      // Load local storage first
       const saved = localStorage.getItem(STORAGE_LOANS);
       if (saved) {
         try {
           setLoans(JSON.parse(saved));
-        } catch {
-          setLoans(SAMPLE_LOANS);
-          localStorage.setItem(STORAGE_LOANS, JSON.stringify(SAMPLE_LOANS));
-        }
-      } else {
-        setLoans(SAMPLE_LOANS);
-        localStorage.setItem(STORAGE_LOANS, JSON.stringify(SAMPLE_LOANS));
+          setIsLoaded(true);
+        } catch {}
       }
-      setIsLoaded(true);
 
-      // Check cloud
       if (isCloudEnabled && supabase) {
-        await fetchCloudLoans();
+        const synced = await fetchCloudLoans();
+        if (!synced && !saved) {
+          persistLoans(SAMPLE_LOANS);
+        }
+      } else if (!saved) {
+        persistLoans(SAMPLE_LOANS);
       }
+
+      setIsLoaded(true);
     };
 
     initData();
-  }, []);
+  }, [fetchCloudLoans, persistLoans]);
 
-  // Realtime subscription & focus refresh
+  // Realtime subscription + mobile visibility/wake-up/online listeners + visible polling fallback
   useEffect(() => {
     if (!isCloudEnabled || !supabase) return;
 
@@ -224,41 +231,90 @@ export default function LoansPage() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'loan_entries' },
-        () => {
+        (payload) => {
+          // Immediately reflect INSERT / UPDATE / DELETE in local state before background re-fetch
+          if (payload.eventType === 'DELETE' && payload.old?.id) {
+            const deletedId = String(payload.old.id);
+            setLoans((prev) => {
+              const next = prev.filter((l) => l.id !== deletedId);
+              localStorage.setItem(STORAGE_LOANS, JSON.stringify(next));
+              return next;
+            });
+          } else if (payload.eventType === 'UPDATE' && payload.new) {
+            const updatedRow = formatCloudLoanRow(payload.new);
+            setLoans((prev) => {
+              const exists = prev.some((l) => l.id === updatedRow.id);
+              const next = exists
+                ? prev.map((l) => (l.id === updatedRow.id ? updatedRow : l))
+                : [updatedRow, ...prev];
+              localStorage.setItem(STORAGE_LOANS, JSON.stringify(next));
+              return next;
+            });
+          } else if (payload.eventType === 'INSERT' && payload.new) {
+            const insertedRow = formatCloudLoanRow(payload.new);
+            setLoans((prev) => {
+              const next = prev.some((l) => l.id === insertedRow.id)
+                ? prev.map((l) => (l.id === insertedRow.id ? insertedRow : l))
+                : [insertedRow, ...prev];
+              localStorage.setItem(STORAGE_LOANS, JSON.stringify(next));
+              return next;
+            });
+          }
           fetchCloudLoans();
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          fetchCloudLoans();
+        }
+      });
 
-    const handleFocus = () => {
+    const syncWhenVisible = () => {
+      if (document.visibilityState === 'visible') {
+        fetchCloudLoans();
+      }
+    };
+
+    const syncImmediate = () => {
       fetchCloudLoans();
     };
-    window.addEventListener('focus', handleFocus);
+
+    window.addEventListener('focus', syncImmediate);
+    window.addEventListener('pageshow', syncImmediate);
+    window.addEventListener('online', syncImmediate);
+    document.addEventListener('visibilitychange', syncWhenVisible);
+
+    // Lightweight safety poll while page is open & visible so mobile carrier NAT drops still sync immediately
+    const pollInterval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchCloudLoans();
+      }
+    }, 8000);
 
     return () => {
       supabase.removeChannel(channel);
-      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('focus', syncImmediate);
+      window.removeEventListener('pageshow', syncImmediate);
+      window.removeEventListener('online', syncImmediate);
+      document.removeEventListener('visibilitychange', syncWhenVisible);
+      window.clearInterval(pollInterval);
     };
-  }, []);
-
-  // Persist local and cloud
-  const persistLoans = (next: LoanEntry[]) => {
-    setLoans(next);
-    localStorage.setItem(STORAGE_LOANS, JSON.stringify(next));
-  };
+  }, [fetchCloudLoans]);
 
   // Add / Edit Loan
   const handleSaveLoan = async (
     data: Omit<LoanEntry, 'id' | 'createdAt' | 'paidAmount' | 'status' | 'payments'>
   ) => {
     if (editingLoan) {
+      const targetId = editingLoan.id;
       const updated = loans.map((l) =>
-        l.id === editingLoan.id ? { ...l, ...data } : l
+        l.id === targetId ? { ...l, ...data } : l
       );
       persistLoans(updated);
+      setEditingLoan(null);
 
       if (isCloudEnabled && supabase) {
-        await supabase
+        const { error } = await supabase
           .from('loan_entries')
           .update({
             type: data.type,
@@ -269,9 +325,14 @@ export default function LoansPage() {
             payment_method: data.paymentMethod || 'Cash',
             note: data.note || '',
           })
-          .eq('id', editingLoan.id);
+          .eq('id', targetId);
+
+        if (error) {
+          setSyncError(`Failed to sync edit: ${error.message}`);
+        } else {
+          setSyncError(null);
+        }
       }
-      setEditingLoan(null);
     } else {
       const newLoan: LoanEntry = {
         ...data,
@@ -285,7 +346,7 @@ export default function LoansPage() {
       persistLoans(updated);
 
       if (isCloudEnabled && supabase) {
-        await supabase.from('loan_entries').insert({
+        const { error } = await supabase.from('loan_entries').insert({
           id: newLoan.id,
           type: newLoan.type,
           person_name: newLoan.personName,
@@ -298,29 +359,23 @@ export default function LoansPage() {
           status: 'active',
           payments: [],
         });
+
+        if (error) {
+          setSyncError(`Failed to save loan to cloud: ${error.message}`);
+        } else {
+          setSyncError(null);
+        }
       }
     }
   };
 
-  // Record Repayment
-  const handleSavePayment = async (
+  // Helper to commit repayment or settlement updates to state + Supabase
+  const applyLoanSettlementUpdate = async (
     loanId: string,
-    payment: Omit<LoanPayment, 'id'>,
-    isFullSettlement: boolean
+    newPaidAmount: number,
+    newStatus: LoanStatus,
+    newPayments: LoanPayment[]
   ) => {
-    const newPayment: LoanPayment = {
-      ...payment,
-      id: `pay-${Date.now()}`,
-    };
-
-    const targetLoan = loans.find((l) => l.id === loanId);
-    if (!targetLoan) return;
-
-    const newPaidAmount = (targetLoan.paidAmount || 0) + payment.amount;
-    const newStatus: LoanStatus =
-      isFullSettlement || newPaidAmount >= targetLoan.amount ? 'settled' : 'partial';
-    const newPayments = [...(targetLoan.payments || []), newPayment];
-
     const updated = loans.map((l) =>
       l.id === loanId
         ? {
@@ -334,7 +389,7 @@ export default function LoansPage() {
     persistLoans(updated);
 
     if (isCloudEnabled && supabase) {
-      await supabase
+      const { error } = await supabase
         .from('loan_entries')
         .update({
           paid_amount: newPaidAmount,
@@ -342,7 +397,69 @@ export default function LoansPage() {
           payments: newPayments,
         })
         .eq('id', loanId);
+
+      if (error) {
+        setSyncError(`Failed to sync settlement: ${error.message}`);
+      } else {
+        setSyncError(null);
+      }
     }
+  };
+
+  // Record Repayment / Collection
+  const handleSavePayment = async (
+    loanId: string,
+    payment: Omit<LoanPayment, 'id'>,
+    isFullSettlement: boolean
+  ) => {
+    const targetLoan = loans.find((l) => l.id === loanId);
+    if (!targetLoan) return;
+
+    const newPaidAmount = (Number(targetLoan.paidAmount) || 0) + payment.amount;
+    const newStatus: LoanStatus =
+      isFullSettlement || newPaidAmount >= (Number(targetLoan.amount) || 0) ? 'settled' : 'partial';
+
+    const newPayments =
+      payment.amount > 0
+        ? [
+            ...(targetLoan.payments || []),
+            {
+              ...payment,
+              id: `pay-${Date.now()}`,
+            },
+          ]
+        : targetLoan.payments || [];
+
+    await applyLoanSettlementUpdate(loanId, newPaidAmount, newStatus, newPayments);
+  };
+
+  // Quick 1-Tap Mark Paid / Settled (removes from active view immediately & syncs)
+  const handleMarkSettled = async (loan: LoanEntry) => {
+    const remaining = getLoanRemaining(loan);
+    const actionLabel = loan.type === 'lent' ? 'received & settled' : 'paid & settled';
+    if (
+      !confirm(
+        `Mark ${loan.personName}'s loan (${formatAmount(loan.amount)}) as ${actionLabel}? It will be removed from your active loans.`
+      )
+    ) {
+      return;
+    }
+
+    const newPaidAmount = Math.max(Number(loan.paidAmount) || 0, Number(loan.amount) || 0);
+    const newPayments: LoanPayment[] =
+      remaining > 0
+        ? [
+            ...(loan.payments || []),
+            {
+              id: `pay-${Date.now()}`,
+              date: new Date().toISOString().slice(0, 10),
+              amount: remaining,
+              note: loan.type === 'lent' ? 'Marked as received & settled' : 'Marked as paid & settled',
+            },
+          ]
+        : loan.payments || [];
+
+    await applyLoanSettlementUpdate(loan.id, newPaidAmount, 'settled', newPayments);
   };
 
   // Delete Loan
@@ -352,7 +469,12 @@ export default function LoansPage() {
     persistLoans(updated);
 
     if (isCloudEnabled && supabase) {
-      await supabase.from('loan_entries').delete().eq('id', id);
+      const { error } = await supabase.from('loan_entries').delete().eq('id', id);
+      if (error) {
+        setSyncError(`Failed to delete from cloud: ${error.message}`);
+      } else {
+        setSyncError(null);
+      }
     }
   };
 
@@ -364,12 +486,27 @@ export default function LoansPage() {
   // Calculations & Filtering
   const loanSummary = useMemo(() => buildLoanSummary(loans), [loans]);
 
+  const activeLentCount = useMemo(
+    () => loans.filter((l) => l.type === 'lent' && !isLoanSettled(l)).length,
+    [loans]
+  );
+  const activeBorrowedCount = useMemo(
+    () => loans.filter((l) => l.type === 'borrowed' && !isLoanSettled(l)).length,
+    [loans]
+  );
+
   const displayedLoans = useMemo(() => {
     return loans.filter((loan) => {
-      // Type filter
-      if (typeFilter === 'lent' && loan.type !== 'lent') return false;
-      if (typeFilter === 'borrowed' && loan.type !== 'borrowed') return false;
-      if (typeFilter === 'settled' && loan.status !== 'settled') return false;
+      const settled = isLoanSettled(loan);
+
+      // Settled loans are removed from Active / Borrowers / Lenders tabs and appear only in the Settled tab
+      if (typeFilter === 'settled') {
+        if (!settled) return false;
+      } else {
+        if (settled) return false;
+        if (typeFilter === 'lent' && loan.type !== 'lent') return false;
+        if (typeFilter === 'borrowed' && loan.type !== 'borrowed') return false;
+      }
 
       // Search filter
       if (searchQuery.trim()) {
@@ -382,6 +519,10 @@ export default function LoansPage() {
       return true;
     });
   }, [loans, typeFilter, searchQuery]);
+
+  const activeDetailsLoan = detailsLoan
+    ? loans.find((l) => l.id === detailsLoan.id) || detailsLoan
+    : null;
 
   if (!isLoaded) {
     return (
@@ -409,11 +550,17 @@ export default function LoansPage() {
                   Loan Tracker
                 </h1>
                 {isCloudEnabled && !usingLocalFallback ? (
-                  <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">
+                  <button
+                    type="button"
+                    onClick={() => fetchCloudLoans(true)}
+                    className="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700 hover:bg-emerald-100 active:scale-95 transition"
+                    title="Tap to sync now"
+                  >
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     <span>Cloud</span>
                     <span className="hidden sm:inline">Synced</span>
-                  </span>
+                    <RefreshCw size={10} className={isSyncing ? 'animate-spin' : ''} />
+                  </button>
                 ) : (
                   <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[9px] font-bold text-amber-700">
                     <span>Local</span>
@@ -469,6 +616,23 @@ export default function LoansPage() {
 
       {/* Main Container */}
       <main className="mx-auto max-w-7xl px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-6">
+        {/* Sync Error Alert */}
+        {syncError && !usingLocalFallback && (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50/90 p-3 text-xs text-rose-900 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertCircle size={15} className="text-rose-600 shrink-0" />
+              <span>{syncError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => fetchCloudLoans(true)}
+              className="shrink-0 rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-700 transition"
+            >
+              Retry Sync
+            </button>
+          </div>
+        )}
+
         {/* Supabase Cloud Sync Pending Notice */}
         {usingLocalFallback && isCloudEnabled && (
           <div className="rounded-2xl border border-amber-200/90 bg-amber-50/90 p-3.5 sm:p-4 text-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -630,7 +794,7 @@ alter publication supabase_realtime add table public.loan_entries;`;
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              All Loans ({loans.length})
+              Active ({loanSummary.activeCount})
             </button>
             <button
               type="button"
@@ -641,7 +805,7 @@ alter publication supabase_realtime add table public.loan_entries;`;
                   : 'bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100'
               }`}
             >
-              Borrowers (I Lent)
+              Borrowers ({activeLentCount})
             </button>
             <button
               type="button"
@@ -652,7 +816,7 @@ alter publication supabase_realtime add table public.loan_entries;`;
                   : 'bg-rose-50 text-rose-700 border border-rose-200/80 hover:bg-rose-100'
               }`}
             >
-              Lenders (I Borrowed)
+              Lenders ({activeBorrowedCount})
             </button>
             <button
               type="button"
@@ -663,7 +827,7 @@ alter publication supabase_realtime add table public.loan_entries;`;
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              Settled
+              Settled ({loanSummary.settledCount})
             </button>
           </div>
 
@@ -743,6 +907,7 @@ alter publication supabase_realtime add table public.loan_entries;`;
                   setPaymentLoan(l);
                   setIsPaymentModalOpen(true);
                 }}
+                onMarkSettled={handleMarkSettled}
                 onEdit={(l) => {
                   setEditingLoan(l);
                   setIsAddEditModalOpen(true);
@@ -816,11 +981,12 @@ alter publication supabase_realtime add table public.loan_entries;`;
           setIsDetailsModalOpen(false);
           setDetailsLoan(null);
         }}
-        loan={detailsLoan}
+        loan={activeDetailsLoan}
         onOpenPaymentModal={(l) => {
           setPaymentLoan(l);
           setIsPaymentModalOpen(true);
         }}
+        onMarkSettled={handleMarkSettled}
         onEdit={(l) => {
           setEditingLoan(l);
           setIsAddEditModalOpen(true);

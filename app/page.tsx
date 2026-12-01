@@ -25,7 +25,7 @@ import {
   Sparkles,
   HandCoins,
 } from 'lucide-react';
-import { createClient } from '@supabase/supabase-js';
+import { getSupabaseClient, isCloudEnabled } from '@/lib/supabase';
 import {
   ExpenseEntry,
   ExpenseCategory,
@@ -60,24 +60,7 @@ const STORAGE_ENTRIES = 'cost-entries-v1';
 const STORAGE_BUDGETS = 'cost-budgets-v1';
 const STORAGE_CATEGORIES = 'cost-categories-v1';
 
-// Supabase configuration
-const supabaseUrl =
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  'https://qwiecsnziofuigkrxjku.supabase.co';
-
-const supabaseKey =
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  'sb_publishable_UR3C04Tfub9_awDWH5vJWw_V4cdS9Cv';
-
-const isCloudEnabled = Boolean(
-  supabaseUrl &&
-  supabaseKey &&
-  supabaseUrl.startsWith('https://') &&
-  !supabaseUrl.includes('placeholder')
-);
-
-const supabase = isCloudEnabled ? createClient(supabaseUrl!, supabaseKey!) : null;
+const supabase = getSupabaseClient();
 
 export default function CostTrackerDashboard() {
   const currentYM = getCurrentYearMonth();
@@ -295,16 +278,40 @@ export default function CostTrackerDashboard() {
           fetchCloudData();
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          fetchCloudData();
+        }
+      });
 
-    const handleFocus = () => {
+    const syncWhenVisible = () => {
+      if (document.visibilityState === 'visible') {
+        fetchCloudData();
+      }
+    };
+
+    const syncImmediate = () => {
       fetchCloudData();
     };
-    window.addEventListener('focus', handleFocus);
+
+    window.addEventListener('focus', syncImmediate);
+    window.addEventListener('pageshow', syncImmediate);
+    window.addEventListener('online', syncImmediate);
+    document.addEventListener('visibilitychange', syncWhenVisible);
+
+    const pollInterval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchCloudData();
+      }
+    }, 10000);
 
     return () => {
       supabase.removeChannel(channel);
-      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('focus', syncImmediate);
+      window.removeEventListener('pageshow', syncImmediate);
+      window.removeEventListener('online', syncImmediate);
+      document.removeEventListener('visibilitychange', syncWhenVisible);
+      window.clearInterval(pollInterval);
     };
   }, []);
 
