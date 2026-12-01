@@ -124,3 +124,34 @@ export function buildLoanSummary(loans: LoanEntry[]): LoanSummary {
   };
 }
 
+/**
+ * Counts how many times each category ID appears in the given expense entries.
+ */
+export function countCategoriesByUsage(entries: ExpenseEntry[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const entry of entries) {
+    if (!entry.category) continue;
+    counts.set(entry.category, (counts.get(entry.category) || 0) + 1);
+  }
+  return counts;
+}
+
+/**
+ * Returns a new category array ordered from most-used to least-used based on primary
+ * counts, breaking ties with secondary counts and then original order.
+ */
+export function sortCategoriesByUsage(
+  categories: ExpenseCategory[],
+  primaryCounts: Map<string, number>,
+  secondaryCounts?: Map<string, number>
+): ExpenseCategory[] {
+  return [...categories].sort((a, b) => {
+    const primaryDiff = (primaryCounts.get(b.id) || 0) - (primaryCounts.get(a.id) || 0);
+    if (primaryDiff !== 0) return primaryDiff;
+    if (secondaryCounts) {
+      return (secondaryCounts.get(b.id) || 0) - (secondaryCounts.get(a.id) || 0);
+    }
+    return 0;
+  });
+}
+

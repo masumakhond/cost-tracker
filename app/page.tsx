@@ -44,6 +44,8 @@ import {
   monthLabel,
   buildSpenderSummary,
   buildCategorySummary,
+  countCategoriesByUsage,
+  sortCategoriesByUsage,
 } from '@/lib/utils';
 import { downloadMonthlyCostPdf, downloadAnnualCostPdf } from '@/lib/pdf';
 import { BudgetCard } from '@/components/BudgetCard';
@@ -527,6 +529,25 @@ export default function CostTrackerDashboard() {
 
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
+  // Usage counts for automatically placing most-used categories at the top
+  const totalCategoryUsageCounts = useMemo(() => countCategoriesByUsage(entries), [entries]);
+  const monthCategoryUsageCounts = useMemo(
+    () => countCategoriesByUsage(monthEntries),
+    [monthEntries]
+  );
+
+  // Filter chips sort primarily by selected month usage, then overall usage
+  const filterCategories = useMemo(
+    () => sortCategoriesByUsage(categories, monthCategoryUsageCounts, totalCategoryUsageCounts),
+    [categories, monthCategoryUsageCounts, totalCategoryUsageCounts]
+  );
+
+  // Add/Edit Expense dropdown sorts primarily by overall usage across all entries
+  const modalCategories = useMemo(
+    () => sortCategoriesByUsage(categories, totalCategoryUsageCounts, monthCategoryUsageCounts),
+    [categories, totalCategoryUsageCounts, monthCategoryUsageCounts]
+  );
+
   if (!isLoaded) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
@@ -974,8 +995,8 @@ export default function CostTrackerDashboard() {
                 >
                   All ({monthEntries.length})
                 </button>
-                {categories.map((c) => {
-                  const count = monthEntries.filter((e) => e.category === c.id).length;
+                {filterCategories.map((c) => {
+                  const count = monthCategoryUsageCounts.get(c.id) || 0;
                   if (count === 0 && filterCategory !== c.id) return null;
                   const isSelected = filterCategory === c.id;
                   const name = c.englishLabel || c.label.split('(')[0].trim();
@@ -1230,7 +1251,7 @@ export default function CostTrackerDashboard() {
         onSave={handleSaveExpense}
         onAddCategory={handleAddCategory}
         initialData={editingExpense}
-        categories={categories}
+        categories={modalCategories}
         currentMonthId={currentMonthId}
       />
 
