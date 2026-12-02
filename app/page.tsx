@@ -46,6 +46,7 @@ import {
   buildCategorySummary,
   countCategoriesByUsage,
   sortCategoriesByUsage,
+  buildExpenseTitleSuggestions,
 } from '@/lib/utils';
 import { downloadMonthlyCostPdf, downloadAnnualCostPdf } from '@/lib/pdf';
 import { BudgetCard } from '@/components/BudgetCard';
@@ -554,6 +555,9 @@ export default function CostTrackerDashboard() {
     () => sortCategoriesByUsage(categories, totalCategoryUsageCounts, monthCategoryUsageCounts),
     [categories, totalCategoryUsageCounts, monthCategoryUsageCounts]
   );
+
+  // Deduplicated, most-frequently-used expense titles across all recorded entries
+  const titleSuggestions = useMemo(() => buildExpenseTitleSuggestions(entries), [entries]);
 
   if (!isLoaded) {
     return (
@@ -1260,6 +1264,7 @@ export default function CostTrackerDashboard() {
         initialData={editingExpense}
         categories={modalCategories}
         currentMonthId={currentMonthId}
+        titleSuggestions={titleSuggestions}
       />
 
       {/* Category Customizer Modal */}

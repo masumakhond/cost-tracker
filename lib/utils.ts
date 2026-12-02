@@ -173,3 +173,44 @@ export function sortCategoriesByUsage(
   });
 }
 
+export interface ExpenseTitleSuggestion {
+  title: string;
+  count: number;
+  lastDate: string;
+}
+
+/**
+ * Aggregates unique previously added expense titles ordered by most-used first,
+ * breaking ties by most recent date.
+ */
+export function buildExpenseTitleSuggestions(entries: ExpenseEntry[]): ExpenseTitleSuggestion[] {
+  const map = new Map<string, ExpenseTitleSuggestion>();
+
+  for (const entry of entries) {
+    const cleanTitle = (entry.title || '').trim().replace(/\s+/g, ' ');
+    if (!cleanTitle) continue;
+    const key = cleanTitle.toLowerCase();
+    const existing = map.get(key);
+    const entryDate = entry.date || '';
+
+    if (!existing) {
+      map.set(key, {
+        title: cleanTitle,
+        count: 1,
+        lastDate: entryDate,
+      });
+    } else {
+      existing.count += 1;
+      if (entryDate >= existing.lastDate) {
+        existing.lastDate = entryDate;
+        existing.title = cleanTitle;
+      }
+    }
+  }
+
+  return Array.from(map.values()).sort((a, b) => {
+    if (b.count !== a.count) return b.count - a.count;
+    return b.lastDate.localeCompare(a.lastDate);
+  });
+}
+

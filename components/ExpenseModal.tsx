@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { X, Check, Calendar, Tag, CreditCard, Plus, Sparkles } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { X, Check, Plus, Sparkles, History } from 'lucide-react';
 import { ExpenseEntry, ExpenseCategory, SpenderType, PaymentMethodType } from '@/lib/types';
+import { ExpenseTitleSuggestion } from '@/lib/utils';
 import { PAYMENT_METHODS } from '@/lib/constants';
 
 interface ExpenseModalProps {
@@ -13,6 +14,7 @@ interface ExpenseModalProps {
   categories: ExpenseCategory[];
   currentMonthId: string;
   onAddCategory?: (category: ExpenseCategory) => void;
+  titleSuggestions?: ExpenseTitleSuggestion[];
 }
 
 const COLOR_OPTIONS = [
@@ -38,6 +40,7 @@ export function ExpenseModal({
   categories,
   currentMonthId,
   onAddCategory,
+  titleSuggestions = [],
 }: ExpenseModalProps) {
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState<string>('');
@@ -46,6 +49,11 @@ export function ExpenseModal({
   const [spentBy, setSpentBy] = useState<SpenderType>('Shared');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('Cash');
   const [note, setNote] = useState('');
+
+  // Title autocomplete states
+  const [showTitleSuggestions, setShowTitleSuggestions] = useState(false);
+  const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(-1);
+  const amountInputRef = useRef<HTMLInputElement>(null);
 
   // Inline custom category creation states
   const [isCreatingCustom, setIsCreatingCustom] = useState(false);
@@ -56,6 +64,8 @@ export function ExpenseModal({
     if (!isOpen) {
       setIsCreatingCustom(false);
       setCustomCategoryName('');
+      setShowTitleSuggestions(false);
+      setActiveSuggestionIdx(-1);
       return;
     }
 
@@ -79,10 +89,45 @@ export function ExpenseModal({
     }
     setIsCreatingCustom(false);
     setCustomCategoryName('');
+    setShowTitleSuggestions(false);
+    setActiveSuggestionIdx(-1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialData, isOpen]);
 
+  const matchingSuggestions = useMemo(() => {
+    const query = title.trim().toLowerCase();
+    if (!query) {
+      return titleSuggestions.slice(0, 12);
+    }
+
+    const prefixMatches: ExpenseTitleSuggestion[] = [];
+    const substringMatches: ExpenseTitleSuggestion[] = [];
+
+    for (const item of titleSuggestions) {
+      const lower = item.title.toLowerCase();
+      if (lower === query) continue;
+      if (lower.startsWith(query)) {
+        prefixMatches.push(item);
+      } else if (lower.includes(query)) {
+        substringMatches.push(item);
+      }
+    }
+
+    return [...prefixMatches, ...substringMatches].slice(0, 10);
+  }, [title, titleSuggestions]);
+
+  const topQuickTitles = useMemo(() => titleSuggestions.slice(0, 8), [titleSuggestions]);
+
   if (!isOpen) return null;
+
+  const handleSelectTitleSuggestion = (selectedTitle: string) => {
+    setTitle(selectedTitle);
+    setShowTitleSuggestions(false);
+    setActiveSuggestionIdx(-1);
+    if (!amount) {
+      window.setTimeout(() => amountInputRef.current?.focus(), 0);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -150,28 +195,130 @@ export function ExpenseModal({
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           {/* Title & Amount Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
-                Expense Title *
-              </label>
+            <div className="relative sm:order-1">
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Expense Title *
+                </label>
+                {titleSuggestions.length > 0 && (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      setShowTitleSuggestions((prev) => !prev);
+                      setActiveSuggestionIdx(-1);
+                    }}
+                    className="text-[11px] font-bold text-teal-600 hover:text-teal-700 flex items-center gap-1 hover:underline"
+                    title="Show previously used titles"
+                  >
+                    <History size={11} />
+                    <span>History ({titleSuggestions.length})</span>
+                  </button>
+                )}
+              </div>
+
               <input
                 type="text"
                 required
                 autoFocus
+                autoComplete="off"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  setShowTitleSuggestions(true);
+                  setActiveSuggestionIdx(-1);
+                }}
+                onFocus={() => {
+                  if (title.trim().length > 0) {
+                    setShowTitleSuggestions(true);
+                  }
+                }}
+                onBlur={() => {
+                  window.setTimeout(() => setShowTitleSuggestions(false), 150);
+                }}
+                onKeyDown={(e) => {
+                  if (!showTitleSuggestions || matchingSuggestions.length === 0) return;
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setActiveSuggestionIdx((prev) =>
+                      prev < matchingSuggestions.length - 1 ? prev + 1 : 0
+                    );
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setActiveSuggestionIdx((prev) =>
+                      prev > 0 ? prev - 1 : matchingSuggestions.length - 1
+                    );
+                  } else if (e.key === 'Enter' && activeSuggestionIdx >= 0) {
+                    e.preventDefault();
+                    handleSelectTitleSuggestion(matchingSuggestions[activeSuggestionIdx].title);
+                  } else if (e.key === 'Escape') {
+                    setShowTitleSuggestions(false);
+                  }
+                }}
                 placeholder="e.g. Weekly Grocery, DESCO Bill..."
                 className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-base sm:text-sm text-slate-800 outline-none focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-100 transition"
               />
+
+              {/* Autocomplete Suggestions Dropdown */}
+              {showTitleSuggestions && matchingSuggestions.length > 0 && (
+                <div className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-48 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                  <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Previously Added Titles
+                  </div>
+                  {matchingSuggestions.map((item, idx) => (
+                    <button
+                      key={item.title}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handleSelectTitleSuggestion(item.title);
+                      }}
+                      className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs sm:text-sm transition ${
+                        idx === activeSuggestionIdx
+                          ? 'bg-teal-50 text-teal-900 font-bold'
+                          : 'text-slate-700 hover:bg-slate-50 font-medium'
+                      }`}
+                    >
+                      <span className="truncate">{item.title}</span>
+                      <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                        {item.count}×
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
-            <div>
+            {/* Quick-Tap Frequent Title Chips (visible when title is empty) */}
+            {!title.trim() && topQuickTitles.length > 0 && (
+              <div className="sm:col-span-2 sm:order-3 -mt-1">
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                  <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Frequent:
+                  </span>
+                  {topQuickTitles.map((item) => (
+                    <button
+                      key={item.title}
+                      type="button"
+                      onClick={() => handleSelectTitleSuggestion(item.title)}
+                      className="shrink-0 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 active:scale-95 transition"
+                    >
+                      <span>{item.title}</span>
+                      <span className="text-[9px] font-bold text-slate-400">{item.count}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="sm:order-2">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
                 Amount (৳) *
               </label>
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-lg text-slate-400">৳</span>
                 <input
+                  ref={amountInputRef}
                   type="number"
                   inputMode="decimal"
                   step="any"
