@@ -117,11 +117,16 @@ export function ExpenseModal({
   }, [title, titleSuggestions]);
 
   const topQuickTitles = useMemo(() => titleSuggestions.slice(0, 8), [titleSuggestions]);
+  const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
   if (!isOpen) return null;
 
-  const handleSelectTitleSuggestion = (selectedTitle: string) => {
-    setTitle(selectedTitle);
+  const handleSelectTitleSuggestion = (item: ExpenseTitleSuggestion) => {
+    setTitle(item.title);
+    if (item.category && categoryMap.has(item.category)) {
+      setCategory(item.category);
+      setIsCreatingCustom(false);
+    }
     setShowTitleSuggestions(false);
     setActiveSuggestionIdx(-1);
     if (!amount) {
@@ -250,7 +255,7 @@ export function ExpenseModal({
                     );
                   } else if (e.key === 'Enter' && activeSuggestionIdx >= 0) {
                     e.preventDefault();
-                    handleSelectTitleSuggestion(matchingSuggestions[activeSuggestionIdx].title);
+                    handleSelectTitleSuggestion(matchingSuggestions[activeSuggestionIdx]);
                   } else if (e.key === 'Escape') {
                     setShowTitleSuggestions(false);
                   }
@@ -265,26 +270,49 @@ export function ExpenseModal({
                   <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     Previously Added Titles
                   </div>
-                  {matchingSuggestions.map((item, idx) => (
-                    <button
-                      key={item.title}
-                      type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        handleSelectTitleSuggestion(item.title);
-                      }}
-                      className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs sm:text-sm transition ${
-                        idx === activeSuggestionIdx
-                          ? 'bg-teal-50 text-teal-900 font-bold'
-                          : 'text-slate-700 hover:bg-slate-50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate">{item.title}</span>
-                      <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
-                        {item.count}×
-                      </span>
-                    </button>
-                  ))}
+                  {matchingSuggestions.map((item, idx) => {
+                    const matchedCat = item.category ? categoryMap.get(item.category) : undefined;
+                    const catShortName = matchedCat
+                      ? matchedCat.englishLabel || matchedCat.label.split('(')[0].trim()
+                      : null;
+                    return (
+                      <button
+                        key={item.title}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          handleSelectTitleSuggestion(item);
+                        }}
+                        className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs sm:text-sm transition ${
+                          idx === activeSuggestionIdx
+                            ? 'bg-teal-50 text-teal-900 font-bold'
+                            : 'text-slate-700 hover:bg-slate-50 font-medium'
+                        }`}
+                      >
+                        <span className="truncate">{item.title}</span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {matchedCat && catShortName && (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold max-w-[110px] truncate"
+                              style={{
+                                backgroundColor: `${matchedCat.color}15`,
+                                color: matchedCat.color,
+                              }}
+                            >
+                              <span
+                                className="h-1.5 w-1.5 rounded-full shrink-0"
+                                style={{ backgroundColor: matchedCat.color }}
+                              />
+                              <span className="truncate">{catShortName}</span>
+                            </span>
+                          )}
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                            {item.count}×
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -296,17 +324,26 @@ export function ExpenseModal({
                   <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     Frequent:
                   </span>
-                  {topQuickTitles.map((item) => (
-                    <button
-                      key={item.title}
-                      type="button"
-                      onClick={() => handleSelectTitleSuggestion(item.title)}
-                      className="shrink-0 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 active:scale-95 transition"
-                    >
-                      <span>{item.title}</span>
-                      <span className="text-[9px] font-bold text-slate-400">{item.count}</span>
-                    </button>
-                  ))}
+                  {topQuickTitles.map((item) => {
+                    const matchedCat = item.category ? categoryMap.get(item.category) : undefined;
+                    return (
+                      <button
+                        key={item.title}
+                        type="button"
+                        onClick={() => handleSelectTitleSuggestion(item)}
+                        className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 active:scale-95 transition"
+                      >
+                        {matchedCat && (
+                          <span
+                            className="h-1.5 w-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: matchedCat.color }}
+                          />
+                        )}
+                        <span>{item.title}</span>
+                        <span className="text-[9px] font-bold text-slate-400">{item.count}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}

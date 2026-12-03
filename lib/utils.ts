@@ -175,16 +175,26 @@ export function sortCategoriesByUsage(
 
 export interface ExpenseTitleSuggestion {
   title: string;
+  category: string;
   count: number;
   lastDate: string;
 }
 
 /**
  * Aggregates unique previously added expense titles ordered by most-used first,
- * breaking ties by most recent date.
+ * breaking ties by most recent date, along with their primary category.
  */
 export function buildExpenseTitleSuggestions(entries: ExpenseEntry[]): ExpenseTitleSuggestion[] {
-  const map = new Map<string, ExpenseTitleSuggestion>();
+  const map = new Map<
+    string,
+    {
+      title: string;
+      count: number;
+      lastDate: string;
+      lastCategory: string;
+      categoryCounts: Record<string, number>;
+    }
+  >();
 
   for (const entry of entries) {
     const cleanTitle = (entry.title || '').trim().replace(/\s+/g, ' ');
@@ -192,25 +202,53 @@ export function buildExpenseTitleSuggestions(entries: ExpenseEntry[]): ExpenseTi
     const key = cleanTitle.toLowerCase();
     const existing = map.get(key);
     const entryDate = entry.date || '';
+    const entryCategory = entry.category || '';
 
     if (!existing) {
       map.set(key, {
         title: cleanTitle,
         count: 1,
         lastDate: entryDate,
+        lastCategory: entryCategory,
+        categoryCounts: entryCategory ? { [entryCategory]: 1 } : {},
       });
     } else {
       existing.count += 1;
+      if (entryCategory) {
+        existing.categoryCounts[entryCategory] = (existing.categoryCounts[entryCategory] || 0) + 1;
+      }
       if (entryDate >= existing.lastDate) {
         existing.lastDate = entryDate;
         existing.title = cleanTitle;
+        if (entryCategory) {
+          existing.lastCategory = entryCategory;
+        }
       }
     }
   }
 
-  return Array.from(map.values()).sort((a, b) => {
-    if (b.count !== a.count) return b.count - a.count;
-    return b.lastDate.localeCompare(a.lastDate);
-  });
+  return Array.from(map.values())
+    .map((item) => {
+      let bestCategory = item.lastCategory;
+      let bestCatCount = bestCategory ? item.categoryCounts[bestCategory] || 0 : 0;
+
+      for (const [catId, catCount] of Object.entries(item.categoryCounts)) {
+        if (catCount > bestCatCount) {
+          bestCategory = catId;
+          bestCatCount = catCount;
+        }
+      }
+
+      return {
+        title: item.title,
+        category: bestCategory,
+        count: item.count,
+        lastDate: item.lastDate,
+      };
+    })
+    .sort((a, b) => {
+      if (b.count !== a.count) return b.count - a.count;
+      return b.lastDate.localeCompare(a.lastDate);
+    });
 }
 
