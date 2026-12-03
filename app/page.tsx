@@ -56,6 +56,7 @@ import { ExpenseModal } from '@/components/ExpenseModal';
 import { CategoryManagerModal } from '@/components/CategoryManagerModal';
 import { MobileExpenseCard } from '@/components/MobileExpenseCard';
 import { MobileBottomNav, MobileTab } from '@/components/MobileBottomNav';
+import { SpenderIcon } from '@/components/SpenderIcon';
 
 // Storage keys
 const STORAGE_ENTRIES = 'cost-entries-v1';
@@ -779,8 +780,9 @@ export default function CostTrackerDashboard() {
           {/* Card 2: Shared Household */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
-                Shared
+              <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
+                <SpenderIcon spender="Shared" size={14} className="text-indigo-600" />
+                <span>Shared</span>
               </span>
               <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-indigo-800">
                 {spenderSummary.total > 0 ? Math.round((spenderSummary.shared / spenderSummary.total) * 100) : 0}%
@@ -795,8 +797,9 @@ export default function CostTrackerDashboard() {
           {/* Card 3: Masum's Share */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
-                Masum
+              <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
+                <SpenderIcon spender="Masum" size={14} className="text-teal-600" />
+                <span>Masum</span>
               </span>
               <span className="rounded-full bg-teal-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-teal-800">
                 {spenderSummary.total > 0 ? Math.round((spenderSummary.masum / spenderSummary.total) * 100) : 0}%
@@ -811,8 +814,9 @@ export default function CostTrackerDashboard() {
           {/* Card 4: Toyeeba's Share */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
-                Toyeeba
+              <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
+                <SpenderIcon spender="Toyeeba" size={14} className="text-pink-600" />
+                <span>Toyeeba</span>
               </span>
               <span className="rounded-full bg-pink-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-pink-800">
                 {spenderSummary.total > 0 ? Math.round((spenderSummary.toyeeba / spenderSummary.total) * 100) : 0}%
@@ -827,8 +831,9 @@ export default function CostTrackerDashboard() {
           {/* Card 5: Nida's Share */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
-                Nida
+              <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
+                <SpenderIcon spender="Nida" size={14} className="text-purple-600" />
+                <span>Nida</span>
               </span>
               <span className="rounded-full bg-purple-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-purple-800">
                 {spenderSummary.total > 0 ? Math.round((spenderSummary.nida / spenderSummary.total) * 100) : 0}%
@@ -843,8 +848,9 @@ export default function CostTrackerDashboard() {
           {/* Card 6: Parents' Share */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
-                Parents
+              <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
+                <SpenderIcon spender="Parents" size={14} className="text-amber-600" />
+                <span>Parents</span>
               </span>
               <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-800">
                 {spenderSummary.total > 0 ? Math.round((spenderSummary.parents / spenderSummary.total) * 100) : 0}%
@@ -1060,13 +1066,14 @@ export default function CostTrackerDashboard() {
                     key={s}
                     type="button"
                     onClick={() => setFilterSpender(s)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition active:scale-95 ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition active:scale-95 ${
                       filterSpender === s
                         ? 'bg-slate-900 text-white'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
-                    {s === 'all' ? 'Everyone' : s}
+                    {s !== 'all' && <SpenderIcon spender={s} size={13} />}
+                    <span>{s === 'all' ? 'Everyone' : s}</span>
                   </button>
                 ))}
               </div>
@@ -1189,9 +1196,10 @@ export default function CostTrackerDashboard() {
                             </td>
                             <td className="py-3 px-4 whitespace-nowrap">
                               <span
-                                className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${getSpenderBadgeClass(entry.spentBy)}`}
+                                className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-bold ${getSpenderBadgeClass(entry.spentBy)}`}
                               >
-                                {entry.spentBy}
+                                <SpenderIcon spender={entry.spentBy} size={12} />
+                                <span>{entry.spentBy}</span>
                               </span>
                             </td>
                             <td className="py-3 px-4 text-slate-500 whitespace-nowrap">

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Eye, Edit2, Trash2, X, Calendar, CreditCard, Tag, User, FileText } from 'lucide-react';
 import { ExpenseEntry, ExpenseCategory } from '@/lib/types';
 import { formatAmount, getSpenderBadgeClass } from '@/lib/utils';
+import { SpenderIcon } from '@/components/SpenderIcon';
 
 interface MobileExpenseCardProps {
   entry: ExpenseEntry;
@@ -166,9 +167,10 @@ export function MobileExpenseCard({
                   Spent By
                 </span>
                 <span
-                  className={`rounded-lg px-2.5 py-0.5 text-[11px] font-bold ${getSpenderBadgeClass(entry.spentBy)}`}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-[11px] font-bold ${getSpenderBadgeClass(entry.spentBy)}`}
                 >
-                  {entry.spentBy}
+                  <SpenderIcon spender={entry.spentBy} size={13} />
+                  <span>{entry.spentBy}</span>
                 </span>
               </div>
 

@@ -5,6 +5,7 @@ import { X, Check, Plus, Sparkles, History } from 'lucide-react';
 import { ExpenseEntry, ExpenseCategory, SpenderType, PaymentMethodType } from '@/lib/types';
 import { ExpenseTitleSuggestion } from '@/lib/utils';
 import { PAYMENT_METHODS } from '@/lib/constants';
+import { SpenderIcon } from '@/components/SpenderIcon';
 
 interface ExpenseModalProps {
   isOpen: boolean;
@@ -522,13 +523,14 @@ export function ExpenseModal({
                     key={person}
                     type="button"
                     onClick={() => setSpentBy(person)}
-                    className={`rounded-xl px-3 py-2 sm:py-2.5 text-xs font-bold transition active:scale-95 ${
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 sm:py-2.5 text-xs font-bold transition active:scale-95 ${
                       spentBy === person
                         ? 'bg-teal-600 text-white shadow-sm shadow-teal-600/30 ring-2 ring-teal-600 ring-offset-1'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
-                    {person}
+                    <SpenderIcon spender={person} size={15} />
+                    <span>{person}</span>
                   </button>
                 ))}
               </div>
