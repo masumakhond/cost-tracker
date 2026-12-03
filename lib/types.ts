@@ -1,4 +1,4 @@
-export type SpenderType = 'Masum' | 'Toyeeba' | 'Shared' | 'Nida';
+export type SpenderType = 'Masum' | 'Toyeeba' | 'Shared' | 'Nida' | 'Parents';
 
 export type PaymentMethodType =
   | 'Cash'
@@ -40,6 +40,7 @@ export interface SpenderSummary {
   toyeeba: number;
   shared: number;
   nida: number;
+  parents: number;
   total: number;
 }
 

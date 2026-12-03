@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { Eye, Edit2, Trash2, X, Calendar, CreditCard, Tag, User, FileText } from 'lucide-react';
 import { ExpenseEntry, ExpenseCategory } from '@/lib/types';
-import { formatAmount } from '@/lib/utils';
+import { formatAmount, getSpenderBadgeClass } from '@/lib/utils';
 
 interface MobileExpenseCardProps {
   entry: ExpenseEntry;
@@ -166,15 +166,7 @@ export function MobileExpenseCard({
                   Spent By
                 </span>
                 <span
-                  className={`rounded-lg px-2.5 py-0.5 text-[11px] font-bold ${
-                    entry.spentBy === 'Masum'
-                      ? 'bg-teal-50 text-teal-700'
-                      : entry.spentBy === 'Toyeeba'
-                      ? 'bg-pink-50 text-pink-700'
-                      : entry.spentBy === 'Nida'
-                      ? 'bg-purple-50 text-purple-700'
-                      : 'bg-indigo-50 text-indigo-700'
-                  }`}
+                  className={`rounded-lg px-2.5 py-0.5 text-[11px] font-bold ${getSpenderBadgeClass(entry.spentBy)}`}
                 >
                   {entry.spentBy}
                 </span>

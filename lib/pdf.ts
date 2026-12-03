@@ -223,30 +223,32 @@ export function downloadAnnualCostPdf(
       formatPdfMoney(mSummary.toyeeba),
       formatPdfMoney(mSummary.shared),
       formatPdfMoney(mSummary.nida),
+      formatPdfMoney(mSummary.parents),
       formatPdfMoney(mSummary.total),
     ];
   });
 
   autoTable(doc, {
     startY: 40,
-    head: [['Month', 'Entries', 'Masum', 'Toyeeba', 'Shared', 'Nida', 'Total Spent']],
+    head: [['Month', 'Entries', 'Masum', 'Toyeeba', 'Shared', 'Nida', 'Parents', 'Total Spent']],
     body: monthsData,
     theme: 'striped',
     headStyles: {
       fillColor: [15, 118, 110],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 9,
+      fontSize: 8.5,
     },
-    styles: { fontSize: 8, cellPadding: 2, font: 'helvetica' },
+    styles: { fontSize: 7.5, cellPadding: 2, font: 'helvetica' },
     columnStyles: {
-      0: { cellWidth: 28, fontStyle: 'bold' },
-      1: { cellWidth: 20, halign: 'center' },
-      2: { cellWidth: 26, halign: 'right' },
-      3: { cellWidth: 26, halign: 'right' },
-      4: { cellWidth: 26, halign: 'right' },
-      5: { cellWidth: 26, halign: 'right' },
-      6: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
+      0: { cellWidth: 22, fontStyle: 'bold' },
+      1: { cellWidth: 16, halign: 'center' },
+      2: { cellWidth: 23, halign: 'right' },
+      3: { cellWidth: 23, halign: 'right' },
+      4: { cellWidth: 23, halign: 'right' },
+      5: { cellWidth: 23, halign: 'right' },
+      6: { cellWidth: 23, halign: 'right' },
+      7: { cellWidth: 27, halign: 'right', fontStyle: 'bold' },
     },
   });
 

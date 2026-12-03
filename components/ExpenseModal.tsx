@@ -516,13 +516,13 @@ export function ExpenseModal({
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
                 Spent By *
               </label>
-              <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
-                {(['Shared', 'Masum', 'Toyeeba', 'Nida'] as SpenderType[]).map((person) => (
+              <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                {(['Shared', 'Masum', 'Toyeeba', 'Nida', 'Parents'] as SpenderType[]).map((person) => (
                   <button
                     key={person}
                     type="button"
                     onClick={() => setSpentBy(person)}
-                    className={`rounded-xl py-2 sm:py-2.5 text-xs font-bold transition active:scale-95 ${
+                    className={`rounded-xl px-3 py-2 sm:py-2.5 text-xs font-bold transition active:scale-95 ${
                       spentBy === person
                         ? 'bg-teal-600 text-white shadow-sm shadow-teal-600/30 ring-2 ring-teal-600 ring-offset-1'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'

@@ -47,6 +47,7 @@ import {
   countCategoriesByUsage,
   sortCategoriesByUsage,
   buildExpenseTitleSuggestions,
+  getSpenderBadgeClass,
 } from '@/lib/utils';
 import { downloadMonthlyCostPdf, downloadAnnualCostPdf } from '@/lib/pdf';
 import { BudgetCard } from '@/components/BudgetCard';
@@ -756,7 +757,7 @@ export default function CostTrackerDashboard() {
         )}
 
         {/* Metric Cards Grid for Mobile & Desktop */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-4">
           {/* Card 1: Total Spent */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
             <div className="flex items-center justify-between">
@@ -824,7 +825,7 @@ export default function CostTrackerDashboard() {
           </div>
 
           {/* Card 5: Nida's Share */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs col-span-2 sm:col-span-1">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
                 Nida
@@ -837,6 +838,22 @@ export default function CostTrackerDashboard() {
               {formatAmount(spenderSummary.nida)}
             </p>
             <p className="mt-0.5 text-[10px] sm:text-xs text-purple-600 font-medium">Child&apos;s expenses</p>
+          </div>
+
+          {/* Card 6: Parents' Share */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
+                Parents
+              </span>
+              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-800">
+                {spenderSummary.total > 0 ? Math.round((spenderSummary.parents / spenderSummary.total) * 100) : 0}%
+              </span>
+            </div>
+            <p className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-black text-slate-900 leading-tight">
+              {formatAmount(spenderSummary.parents)}
+            </p>
+            <p className="mt-0.5 text-[10px] sm:text-xs text-amber-700 font-medium">Parents&apos; expenses</p>
           </div>
         </div>
 
@@ -1038,7 +1055,7 @@ export default function CostTrackerDashboard() {
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">
                   Spender:
                 </span>
-                {(['all', 'Shared', 'Masum', 'Toyeeba', 'Nida'] as const).map((s) => (
+                {(['all', 'Shared', 'Masum', 'Toyeeba', 'Nida', 'Parents'] as const).map((s) => (
                   <button
                     key={s}
                     type="button"
@@ -1172,15 +1189,7 @@ export default function CostTrackerDashboard() {
                             </td>
                             <td className="py-3 px-4 whitespace-nowrap">
                               <span
-                                className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${
-                                  entry.spentBy === 'Masum'
-                                    ? 'bg-teal-50 text-teal-700'
-                                    : entry.spentBy === 'Toyeeba'
-                                    ? 'bg-pink-50 text-pink-700'
-                                    : entry.spentBy === 'Nida'
-                                    ? 'bg-purple-50 text-purple-700'
-                                    : 'bg-indigo-50 text-indigo-700'
-                                }`}
+                                className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${getSpenderBadgeClass(entry.spentBy)}`}
                               >
                                 {entry.spentBy}
                               </span>

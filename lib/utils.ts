@@ -32,11 +32,27 @@ export function monthLabel(monthId: string): string {
   return `${label} ${year}`;
 }
 
+export function getSpenderBadgeClass(spentBy: string): string {
+  switch (spentBy) {
+    case 'Masum':
+      return 'bg-teal-50 text-teal-700';
+    case 'Toyeeba':
+      return 'bg-pink-50 text-pink-700';
+    case 'Nida':
+      return 'bg-purple-50 text-purple-700';
+    case 'Parents':
+      return 'bg-amber-50 text-amber-800';
+    default:
+      return 'bg-indigo-50 text-indigo-700';
+  }
+}
+
 export function buildSpenderSummary(entries: ExpenseEntry[]): SpenderSummary {
   let masum = 0;
   let toyeeba = 0;
   let shared = 0;
   let nida = 0;
+  let parents = 0;
 
   entries.forEach((e) => {
     const amt = Number(e.amount) || 0;
@@ -44,6 +60,7 @@ export function buildSpenderSummary(entries: ExpenseEntry[]): SpenderSummary {
     else if (e.spentBy === 'Toyeeba') toyeeba += amt;
     else if (e.spentBy === 'Shared') shared += amt;
     else if (e.spentBy === 'Nida') nida += amt;
+    else if (e.spentBy === 'Parents') parents += amt;
   });
 
   return {
@@ -51,7 +68,8 @@ export function buildSpenderSummary(entries: ExpenseEntry[]): SpenderSummary {
     toyeeba,
     shared,
     nida,
-    total: masum + toyeeba + shared + nida,
+    parents,
+    total: masum + toyeeba + shared + nida + parents,
   };
 }
 
