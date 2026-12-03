@@ -529,7 +529,7 @@ export function ExpenseModal({
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
-                    <SpenderIcon spender={person} size={15} />
+                    <SpenderIcon spender={person} size={18} />
                     <span>{person}</span>
                   </button>
                 ))}

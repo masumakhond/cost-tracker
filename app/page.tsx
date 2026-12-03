@@ -781,7 +781,7 @@ export default function CostTrackerDashboard() {
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
-                <SpenderIcon spender="Shared" size={14} className="text-indigo-600" />
+                <SpenderIcon spender="Shared" size={20} />
                 <span>Shared</span>
               </span>
               <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-indigo-800">
@@ -798,7 +798,7 @@ export default function CostTrackerDashboard() {
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
-                <SpenderIcon spender="Masum" size={14} className="text-teal-600" />
+                <SpenderIcon spender="Masum" size={20} />
                 <span>Masum</span>
               </span>
               <span className="rounded-full bg-teal-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-teal-800">
@@ -815,7 +815,7 @@ export default function CostTrackerDashboard() {
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
-                <SpenderIcon spender="Toyeeba" size={14} className="text-pink-600" />
+                <SpenderIcon spender="Toyeeba" size={20} />
                 <span>Toyeeba</span>
               </span>
               <span className="rounded-full bg-pink-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-pink-800">
@@ -832,7 +832,7 @@ export default function CostTrackerDashboard() {
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
-                <SpenderIcon spender="Nida" size={14} className="text-purple-600" />
+                <SpenderIcon spender="Nida" size={20} />
                 <span>Nida</span>
               </span>
               <span className="rounded-full bg-purple-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-purple-800">
@@ -849,7 +849,7 @@ export default function CostTrackerDashboard() {
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
-                <SpenderIcon spender="Parents" size={14} className="text-amber-600" />
+                <SpenderIcon spender="Parents" size={20} />
                 <span>Parents</span>
               </span>
               <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-800">
@@ -1072,7 +1072,7 @@ export default function CostTrackerDashboard() {
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
-                    {s !== 'all' && <SpenderIcon spender={s} size={13} />}
+                    {s !== 'all' && <SpenderIcon spender={s} size={16} />}
                     <span>{s === 'all' ? 'Everyone' : s}</span>
                   </button>
                 ))}
@@ -1198,7 +1198,7 @@ export default function CostTrackerDashboard() {
                               <span
                                 className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-bold ${getSpenderBadgeClass(entry.spentBy)}`}
                               >
-                                <SpenderIcon spender={entry.spentBy} size={12} />
+                                <SpenderIcon spender={entry.spentBy} size={15} />
                                 <span>{entry.spentBy}</span>
                               </span>
                             </td>

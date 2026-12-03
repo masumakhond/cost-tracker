@@ -169,7 +169,7 @@ export function MobileExpenseCard({
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-[11px] font-bold ${getSpenderBadgeClass(entry.spentBy)}`}
                 >
-                  <SpenderIcon spender={entry.spentBy} size={13} />
+                  <SpenderIcon spender={entry.spentBy} size={16} />
                   <span>{entry.spentBy}</span>
                 </span>
               </div>
